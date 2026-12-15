@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Шұбарсу Футбол Лигасы</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #0B0F0E;
+      color: #F3F4F6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card {
+      background-color: #141B18;
+      border: 1px solid #222E29;
+    }
+    .accent-green {
+      background-color: #10B981;
+      color: #052E16;
+    }
+    .accent-gold {
+      color: #F59E0B;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-[#0B0F0E]/95 backdrop-blur border-b border-[#222E29] px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          Шұбарсу Футбол Лигасы
+        </h1>
+        <p class="text-xs text-gray-400">Ресми турнир порталы • 2026 маусымы</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="roleBadge" class="hidden text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30"></span>
+        <button onclick="openLoginModal()" id="authBtn" class="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-lg bg-[#1C2622] hover:bg-[#26342E] text-emerald-400 border border-emerald-500/30 transition">
+          Әкімшіге кіру
+        </button>
+      </div>
+    </div>
+
+    <!-- League Switcher -->
+    <div class="max-w-4xl mx-auto mt-3 grid grid-cols-3 gap-1.5 bg-[#141B18] p-1 rounded-xl border border-[#222E29]">
+      <button onclick="setLeague('premier')" id="league-premier" class="league-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+        Премиер лига
+      </button>
+      <button onclick="setLeague('35plus')" id="league-35plus" class="league-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+        Шұбарсу 35+
+      </button>
+      <button onclick="setLeague('40plus')" id="league-40plus" class="league-btn py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+        Шұбарсу 40+
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-4 pt-4 space-y-6">
+
+    <!-- Navigation Tabs -->
+    <div class="flex gap-2 overflow-x-auto pb-1">
+      <button onclick="setTab('standings')" id="tab-standings" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Турнир кестесі</button>
+      <button onclick="setTab('matches')" id="tab-matches" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Ойындар</button>
+      <button onclick="setTab('players')" id="tab-players" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Ойыншылар</button>
+      <button onclick="setTab('scorers')" id="tab-scorers" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Сұрмергендер</button>
+      <button onclick="setTab('admin')" id="tab-admin" class="tab-btn hidden px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">Басқару панелі</button>
+    </div>
+
+    <!-- STANDINGS VIEW -->
+    <section id="view-standings" class="view-section">
+      <div class="card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#222E29] flex items-center justify-between">
+          <h2 class="font-semibold text-white" id="standingsTitle">Турнир кестесі</h2>
+          <span class="text-xs text-gray-400">Команда үстін басып құрамды көріңіз</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs text-gray-400 uppercase bg-[#0F1513]">
+              <tr>
+                <th class="px-3 py-3">#</th>
+                <th class="px-3 py-3">Команда</th>
+                <th class="px-2 py-3 text-center">О</th>
+                <th class="px-2 py-3 text-center">Ж</th>
+                <th class="px-2 py-3 text-center">Т</th>
+                <th class="px-2 py-3 text-center">Ұ</th>
+                <th class="px-2 py-3 text-center">Доп</th>
+                <th class="px-3 py-3 text-center font-bold text-white">Ұпай</th>
+              </tr>
+            </thead>
+            <tbody id="standingsBody" class="divide-y divide-[#222E29]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MATCHES VIEW -->
+    <section id="view-matches" class="view-section hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-white">Ойындар күнтізбесі мен нәтижелері</h2>
+      </div>
+      <div id="matchesList" class="space-y-3"></div>
+    </section>
+
+    <!-- PLAYERS VIEW -->
+    <section id="view-players" class="view-section hidden space-y-4">
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input type="text" id="playerSearch" oninput="renderPlayers()" placeholder="Ойыншы аты-жөні бойынша іздеу..." class="flex-1 bg-[#141B18] border border-[#222E29] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        <select id="teamFilter" onchange="renderPlayers()" class="bg-[#141B18] border border-[#222E29] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+          <option value="all">Барлық командалар</option>
+        </select>
+      </div>
+      <div id="playersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- SCORERS VIEW -->
+    <section id="view-scorers" class="view-section hidden">
+      <div class="card rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[#222E29]">
+          <h2 class="font-semibold text-white">Үздік сұрмергендер мен ассистенттер</h2>
+        </div>
+        <div id="scorersList" class="divide-y divide-[#222E29]"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="view-admin" class="view-section hidden space-y-6">
+      <!-- Super Admin: Add Team -->
+      <div id="superAdminPanel" class="space-y-6 hidden">
+        <div class="card rounded-2xl p-4 space-y-3">
+          <h3 class="font-semibold text-emerald-400">1. Жаңа команда қосу (Бас админ)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" id="newTeamName" placeholder="Команда атауы (мыс: Ордабасы)" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white" />
+            <input type="text" id="newTeamCode" placeholder="Команда әкімшісі коды (мыс: orda123)" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white" />
+            <button onclick="addTeam()" class="accent-green font-semibold rounded-xl px-4 py-2 text-sm hover:opacity-90">Команда қосу</button>
+          </div>
+          <div id="teamCodesList" class="text-xs text-gray-400 pt-2 border-t border-[#222E29]"></div>
+        </div>
+
+        <!-- Super Admin: Add Match Result -->
+        <div class="card rounded-2xl p-4 space-y-3">
+          <h3 class="font-semibold text-emerald-400">2. Ойын нәтижесін тіркеу</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select id="matchHomeTeam" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white"></select>
+            <select id="matchAwayTeam" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white"></select>
+            <input type="number" id="matchHomeScore" min="0" placeholder="Алаң иелері голы" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white" />
+            <input type="number" id="matchAwayScore" min="0" placeholder="Қонақтар голы" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white" />
+            <input type="text" id="matchDate" placeholder="Күні / Алаң (мыс: 20 Жел, 19:00)" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white sm:col-span-2" />
+          </div>
+          <button onclick="addMatchResult()" class="accent-green font-semibold rounded-xl px-4 py-2 text-sm hover:opacity-90">Нәтижені бекіту</button>
+        </div>
+
+        <!-- Super Admin: Update Player Stats -->
+        <div class="card rounded-2xl p-4 space-y-3">
+          <h3 class="font-semibold text-amber-400">3. Ойыншы статистикасы және қағаздар</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select id="statPlayerSelect" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white sm:col-span-2"></select>
+            <select id="statActionType" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white">
+              <option value="goal">+1 Гол қосу</option>
+              <option value="assist">+1 Нәтижелі пас</option>
+              <option value="match">+1 Ойын саны</option>
+              <option value="yellow">+1 Сары қағаз</option>
+              <option value="red">+1 Қызыл қағаз (Дисквалификация +1)</option>
+              <option value="clear_ban">Дисквалификацияны алып тастау</option>
+            </select>
+            <button onclick="applyPlayerStat()" class="bg-amber-500 text-black font-semibold rounded-xl px-4 py-2 text-sm hover:opacity-90">Жаңарту</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Team Admin & Super Admin: Add Player -->
+      <div class="card rounded-2xl p-4 space-y-3">
+        <h3 class="font-semibold text-emerald-400">Ойыншы профилін қосу</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select id="playerTeamSelect" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white"></select>
+          <input type="text" id="playerFullName" placeholder="Аты-жөні (мыс: Әлихан Төлеген)" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white" />
+          <input type="number" id="playerNumber" min="1" max="99" placeholder="Жейде № (мыс: 10)" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white" />
+          <select id="playerPosition" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white">
+            <option value="Шабуылшы">Шабуылшы</option>
+            <option value="Жартылай қорғаушы">Жартылай қорғаушы</option>
+            <option value="Қорғаушы">Қорғаушы</option>
+            <option value="Қақпашы">Қақпашы</option>
+          </select>
+          <input type="number" id="playerBirthYear" min="1950" max="2015" placeholder="Туған жылы (мыс: 1998)" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white" />
+          <select id="playerFoot" class="bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2 text-sm text-white">
+            <option value="Оң аяқ">Оң аяқ</option>
+            <option value="Сол аяқ">Сол аяқ</option>
+            <option value="Екі аяқ">Екі аяқ</option>
+          </select>
+        </div>
+        <button onclick="addPlayer()" class="accent-green font-semibold rounded-xl px-4 py-2 text-sm hover:opacity-90">Ойыншыны тіркеу</button>
+      </div>
+
+      <div class="flex justify-between items-center pt-2">
+        <button onclick="resetDemoData()" class="text-xs text-red-400 hover:underline">Бастапқы үлгі деректеріне қайтару</button>
+        <button onclick="logoutAdmin()" class="text-xs bg-[#1C2622] px-3 py-1.5 rounded-lg text-gray-300">Шығу</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Player Profile Modal -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-md rounded-2xl p-5 space-y-4 relative">
+      <button onclick="closePlayerModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl">&times;</button>
+      <div id="playerModalContent"></div>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-2xl p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-semibold text-white">Әкімші панеліне кіру</h3>
+        <button onclick="closeLoginModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-gray-400">
+        Бас админ коды: <code class="text-emerald-400">admin123</code><br/>
+        Команда әкімшісі үлгі коды: <code class="text-amber-400">turan123</code>
+      </p>
+      <input type="password" id="adminCodeInput" placeholder="Кіру кодын енгізіңіз" class="w-full bg-[#0B0F0E] border border-[#222E29] rounded-xl px-3 py-2.5 text-sm text-white" />
+      <button onclick="loginAdmin()" class="w-full accent-green font-semibold rounded-xl py-2.5 text-sm">Кіру</button>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_DATA = {
+      teams: [
+        { id: 't1', league: 'premier', name: 'Тұран', code: 'turan123', played: 2, won: 2, drawn: 0, lost: 0, gf: 6, ga: 2 },
+        { id: 't2', league: 'premier', name: 'Намыс', code: 'namys123', played: 2, won: 1, drawn: 0, lost: 1, gf: 4, ga: 3 },
+        { id: 't3', league: 'premier', name: 'Шұбарсу Жастары', code: 'zhastar123', played: 2, won: 0, drawn: 0, lost: 2, gf: 1, ga: 6 },
+        { id: 't4', league: '35plus', name: 'Ардагер 35+', code: 'ardager35', played: 1, won: 1, drawn: 0, lost: 0, gf: 3, ga: 1 },
+        { id: 't5', league: '35plus', name: 'Бірлік 35+', code: 'birlik35', played: 1, won: 0, drawn: 0, lost: 1, gf: 1, ga: 3 },
+        { id: 't6', league: '40plus', name: 'Шұбарсу 40+', code: 'shubarsu40', played: 1, won: 1, drawn: 0, lost: 0, gf: 2, ga: 0 },
+        { id: 't7', league: '40plus', name: 'Достық 40+', code: 'dostyk40', played: 1, won: 0, drawn: 0, lost: 1, gf: 0, ga: 2 }
+      ],
+      players: [
+        { id: 'p1', league: 'premier', teamId: 't1', name: 'Әлихан Төлеген', number: 10, position: 'Шабуылшы', birthYear: 1998, foot: 'Оң аяқ', matches: 2, goals: 4, assists: 1, yellow: 1, red: 0, ban: 0 },
+        { id: 'p2', league: 'premier', teamId: 't1', name: 'Нұрсұлтан Сейітов', number: 7, position: 'Жартылай қорғаушы', birthYear: 2000, foot: 'Екі аяқ', matches: 2, goals: 2, assists: 3, yellow: 0, red: 0, ban: 0 },
+        { id: 'p3', league: 'premier', teamId: 't2', name: 'Темірлан Әбдіров', number: 9, position: 'Шабуылшы', birthYear: 1999, foot: 'Сол аяқ', matches: 2, goals: 3, assists: 0, yellow: 2, red: 0, ban: 0 },
+        { id: 'p4', league: '35plus', teamId: 't4', name: 'Марат Оспанов', number: 8, position: 'Қорғаушы', birthYear: 1988, foot: 'Оң аяқ', matches: 1, goals: 2, assists: 1, yellow: 0, red: 0, ban: 0 },
+        { id: 'p5', league: '40plus', teamId: 't6', name: 'Серік Ахметов', number: 11, position: 'Шабуылшы', birthYear: 1983, foot: 'Оң аяқ', matches: 1, goals: 2, assists: 0, yellow: 0, red: 0, ban: 0 }
+      ],
+      matches: [
+        { id: 'm1', league: 'premier', homeId: 't1', awayId: 't2', homeScore: 3, awayScore: 1, date: '1-тур • Аяқталды' },
+        { id: 'm2', league: 'premier', homeId: 't1', awayId: 't3', homeScore: 3, awayScore: 1, date: '2-тур • Аяқталды' },
+        { id: 'm3', league: '35plus', homeId: 't4', awayId: 't5', homeScore: 3, awayScore: 1, date: '1-тур • Аяқталды' },
+        { id: 'm4', league: '40plus', homeId: 't6', awayId: 't7', homeScore: 2, awayScore: 0, date: '1-тур • Аяқталды' }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('shubarsu_liga_v1')) || INITIAL_DATA;
+    let currentLeague = 'premier';
+    let currentTab = 'standings';
+    let authUser = JSON.parse(sessionStorage.getItem('shubarsu_auth')) || null;
+
+    function saveState() {
+      localStorage.setItem('shubarsu_liga_v1', JSON.stringify(state));
+      renderAll();
+    }
+
+    function setLeague(league) {
+      currentLeague = league;
+      document.querySelectorAll('.league-btn').forEach(btn => {
+        btn.classList.remove('accent-green');
+        btn.classList.add('text-gray-400');
+      });
+      const active = document.getElementById('league-' + league);
+      active.classList.add('accent-green');
+      active.classList.remove('text-gray-400');
+      renderAll();
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-emerald-500/20', 'text-emerald-400', 'border', 'border-emerald-500/30');
+        btn.classList.add('bg-[#141B18]', 'text-gray-400');
+      });
+      const active = document.getElementById('tab-' + tab);
+      active.classList.remove('bg-[#141B18]', 'text-gray-400');
+      active.classList.add('bg-emerald-500/20', 'text-emerald-400', 'border', 'border-emerald-500/30');
+
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('view-' + tab).classList.remove('hidden');
+    }
+
+    function getTeamName(id) {
+      const t = state.teams.find(x => x.id === id);
+      return t ? t.name : 'Белгісіз';
+    }
+
+    function renderStandings() {
+      const leagueNames = { premier: 'Шұбарсу Премиер лигасы', '35plus': 'Шұбарсу 35+', '40plus': 'Шұбарсу 40+' };
+      document.getElementById('standingsTitle').textContent = leagueNames[currentLeague] + ' — Кесте';
+
+      const teams = state.teams
+        .filter(t => t.league === currentLeague)
+        .map(t => ({ ...t, pts: t.won * 3 + t.drawn, gd: t.gf - t.ga }))
+        .sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf);
+
+      const tbody = document.getElementById('standingsBody');
+      tbody.innerHTML = teams.map((t, i) => {
+        let rankStyle = 'text-gray-400';
+        if (i === 0) rankStyle = 'text-amber-400 font-bold';
+        else if (i === 1) rankStyle = 'text-gray-200 font-bold';
+        else if (i === 2) rankStyle = 'text-amber-600 font-bold';
+
+        return `
+          <tr onclick="filterByTeam('${t.id}')" class="hover:bg-[#1A2420] cursor-pointer transition">
+            <td class="px-3 py-3 ${rankStyle}">${i + 1}</td>
+            <td class="px-3 py-3 font-medium text-white">${t.name}</td>
+            <td class="px-2 py-3 text-center text-gray-300">${t.played}</td>
+            <td class="px-2 py-3 text-center text-emerald-400">${t.won}</td>
+            <td class="px-2 py-3 text-center text-gray-400">${t.drawn}</td>
+            <td class="px-2 py-3 text-center text-red-400">${t.lost}</td>
+            <td class="px-2 py-3 text-center text-gray-300">${t.gf}:${t.ga}</td>
+            <td class="px-3 py-3 text-center font-bold text-white">${t.pts}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterByTeam(teamId) {
+      setTab('players');
+      document.getElementById('teamFilter').value = teamId;
+      renderPlayers();
+    }
+
+    function renderMatches() {
+      const list = state.matches.filter(m => m.league === currentLeague).slice().reverse();
+      const container = document.getElementById('matchesList');
+      if (!list.length) {
+        container.innerHTML = '<div class="card rounded-2xl p-6 text-center text-sm text-gray-400">Әзірге тіркелген ойындар жоқ</div>';
+        return;
+      }
+      container.innerHTML = list.map(m => `
+        <div class="card rounded-2xl p-4 flex items-center justify-between gap-2">
+          <div class="flex-1 text-right font-semibold text-white text-sm sm:text-base">${getTeamName(m.homeId)}</div>
+          <div class="px-3 py-1.5 rounded-xl bg-[#0B0F0E] border border-[#222E29] text-center min-w-[84px]">
+            <div class="text-base sm:text-lg font-bold text-emerald-400">${m.homeScore} : ${m.awayScore}</div>
+            <div class="text-[10px] text-gray-400">${m.date}</div>
+          </div>
+          <div class="flex-1 text-left font-semibold text-white text-sm sm:text-base">${getTeamName(m.awayId)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderPlayers() {
+      const teams = state.teams.filter(t => t.league === currentLeague);
+      const filterSelect = document.getElementById('teamFilter');
+      const prevVal = filterSelect.value;
+      filterSelect.innerHTML = '<option value="all">Барлық командалар</option>' +
+        teams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      if ([...filterSelect.options].some(o => o.value === prevVal)) filterSelect.value = prevVal;
+
+      const query = document.getElementById('playerSearch').value.toLowerCase();
+      const teamId = filterSelect.value;
+
+      const players = state.players.filter(p =>
+        p.league === currentLeague &&
+        (teamId === 'all' || p.teamId === teamId) &&
+        p.name.toLowerCase().includes(query)
+      );
+
+      const grid = document.getElementById('playersGrid');
+      if (!players.length) {
+        grid.innerHTML = '<div class="card rounded-2xl p-6 text-center text-sm text-gray-400 sm:col-span-2">Ойыншылар табылмады</div>';
+        return;
+      }
+
+      grid.innerHTML = players.map(p => {
+        const age = 2026 - (p.birthYear || 2000);
+        return `
+          <div onclick="openPlayerModal('${p.id}')" class="card rounded-2xl p-4 hover:border-emerald-500/50 cursor-pointer transition flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center font-bold text-emerald-400">
+                №${p.number}
+              </div>
+              <div>
+                <div class="font-semibold text-white flex items-center gap-2">
+                  ${p.name}
+                  ${p.ban > 0 ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30">Дисквал.</span>' : ''}
+                </div>
+                <div class="text-xs text-gray-400">${getTeamName(p.teamId)} • ${p.position} (${age} жас)</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-bold text-amber-400">${p.goals} гол</div>
+              <div class="text-[11px] text-gray-400">${p.matches} ойын</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderScorers() {
+      const players = state.players
+        .filter(p => p.league === currentLeague)
+        .sort((a, b) => b.goals - a.goals || b.assists - a.assists);
+
+      const list = document.getElementById('scorersList');
+      list.innerHTML = players.map((p, i) => `
+        <div onclick="openPlayerModal('${p.id}')" class="px-4 py-3 flex items-center justify-between hover:bg-[#1A2420] cursor-pointer">
+          <div class="flex items-center gap-3">
+            <span class="w-6 text-sm font-bold ${i === 0 ? 'text-amber-400' : 'text-gray-400'}">${i + 1}</span>
+            <div>
+              <div class="text-sm font-medium text-white">${p.name}</div>
+              <div class="text-xs text-gray-400">${getTeamName(p.teamId)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 text-sm">
+            <span class="text-gray-400 text-xs">Пас: <b class="text-white">${p.assists}</b></span>
+            <span class="font-bold text-emerald-400">${p.goals} гол</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openPlayerModal(playerId) {
+      const p = state.players.find(x => x.id === playerId);
+      if (!p) return;
+      const age = 2026 - (p.birthYear || 2000);
+      document.getElementById('playerModalContent').innerHTML = `
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl font-bold text-emerald-400">
+            №${p.number}
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-white">${p.name}</h3>
+            <p class="text-sm text-emerald-400">${getTeamName(p.teamId)}</p>
+            <p class="text-xs text-gray-400">${p.position} • ${p.birthYear} ж. (${age} жас) • ${p.foot}</p>
+          </div>
+        </div>
+        ${p.ban > 0 ? `<div class="p-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-xs text-red-300">Тәртіптік шешім: Келесі ${p.ban} ойынға дисквалификация</div>` : ''}
+        <div class="grid grid-cols-5 gap-2 text-center pt-2">
+          <div class="bg-[#0B0F0E] p-2.5 rounded-xl border border-[#222E29]">
+            <div class="text-base font-bold text-white">${p.matches}</div>
+            <div class="text-[10px] text-gray-400">Ойын</div>
+          </div>
+          <div class="bg-[#0B0F0E] p-2.5 rounded-xl border border-[#222E29]">
+            <div class="text-base font-bold text-emerald-400">${p.goals}</div>
+            <div class="text-[10px] text-gray-400">Гол</div>
+          </div>
+          <div class="bg-[#0B0F0E] p-2.5 rounded-xl border border-[#222E29]">
+            <div class="text-base font-bold text-sky-400">${p.assists}</div>
+            <div class="text-[10px] text-gray-400">Пас</div>
+          </div>
+          <div class="bg-[#0B0F0E] p-2.5 rounded-xl border border-[#222E29]">
+            <div class="text-base font-bold text-amber-400">${p.yellow}</div>
+            <div class="text-[10px] text-gray-400">Сары</div>
+          </div>
+          <div class="bg-[#0B0F0E] p-2.5 rounded-xl border border-[#222E29]">
+            <div class="text-base font-bold text-red-400">${p.red}</div>
+            <div class="text-[10px] text-gray-400">Қызыл</div>
+          </div>
+        </div>
+      `;
+      document.getElementById('playerModal').classList.remove('hidden');
+    }
+
+    function closePlayerModal() {
+      document.getElementById('playerModal').classList.add('hidden');
+    }
+
+    // AUTH & ADMIN
+    function openLoginModal() {
+      if (authUser) {
+        setTab('admin');
+        return;
+      }
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+
+    function closeLoginModal() {
+      document.getElementById('loginModal').classList.add('hidden');
+    }
+
+    function loginAdmin() {
+      const code = document.getElementById('adminCodeInput').value.trim();
+      if (code === 'admin123') {
+        authUser = { role: 'super' };
+      } else {
+        const team = state.teams.find(t => t.code === code);
+        if (team) {
+          authUser = { role: 'team', teamId: team.id, teamName: team.name, league: team.league };
+          setLeague(team.league);
+        } else {
+          alert('Қате код енгізілді!');
+          return;
+        }
+      }
+      sessionStorage.setItem('shubarsu_auth', JSON.stringify(authUser));
+      closeLoginModal();
+      updateAuthUI();
+      setTab('admin');
+    }
+
+    function logoutAdmin() {
+      authUser = null;
+      sessionStorage.removeItem('shubarsu_auth');
+      updateAuthUI();
+      setTab('standings');
+    }
+
+    function updateAuthUI() {
+      const badge = document.getElementById('roleBadge');
+      const authBtn = document.getElementById('authBtn');
+      const adminTab = document.getElementById('tab-admin');
+      const superPanel = document.getElementById('superAdminPanel');
+
+      if (!authUser) {
+        badge.classList.add('hidden');
+        adminTab.classList.add('hidden');
+        authBtn.textContent = 'Әкімшіге кіру';
+        return;
+      }
+
+      badge.classList.remove('hidden');
+      adminTab.classList.remove('hidden');
+      authBtn.textContent = 'Басқару';
+
+      if (authUser.role === 'super') {
+        badge.textContent = 'Бас админ';
+        superPanel.classList.remove('hidden');
+      } else {
+        badge.textContent = authUser.teamName + ' әкімшісі';
+        superPanel.classList.add('hidden');
+      }
+      renderAdminControls();
+    }
+
+    function renderAdminControls() {
+      if (!authUser) return;
+      const leagueTeams = state.teams.filter(t => t.league === currentLeague);
+
+      // Populate team selects
+      const playerTeamSelect = document.getElementById('playerTeamSelect');
+      if (authUser.role === 'team') {
+        playerTeamSelect.innerHTML = `<option value="${authUser.teamId}">${authUser.teamName}</option>`;
+      } else {
+        playerTeamSelect.innerHTML = leagueTeams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      }
+
+      if (authUser.role === 'super') {
+        const teamOptions = leagueTeams.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+        document.getElementById('matchHomeTeam').innerHTML = teamOptions;
+        document.getElementById('matchAwayTeam').innerHTML = teamOptions;
+
+        document.getElementById('teamCodesList').innerHTML = 'Осы лиганың әкімші кодтары: ' +
+          leagueTeams.map(t => `<span class="text-white font-medium">${t.name}</span> (<code class="text-amber-400">${t.code}</code>)`).join(' • ');
+
+        const leaguePlayers = state.players.filter(p => p.league === currentLeague);
+        document.getElementById('statPlayerSelect').innerHTML = leaguePlayers.map(p =>
+          `<option value="${p.id}">${p.name} (${getTeamName(p.teamId)})</option>`
+        ).join('');
+      }
+    }
+
+    function addTeam() {
+      const name = document.getElementById('newTeamName').value.trim();
+      const code = document.getElementById('newTeamCode').value.trim();
+      if (!name || !code) return alert('Команда атауы мен әкімші кодын толтырыңыз');
+      state.teams.push({
+        id: 't' + Date.now(),
+        league: currentLeague,
+        name,
+        code,
+        played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0
+      });
+      document.getElementById('newTeamName').value = '';
+      document.getElementById('newTeamCode').value = '';
+      saveState();
+      alert('Команда қосылды!');
+    }
+
+    function addPlayer() {
+      const teamId = document.getElementById('playerTeamSelect').value;
+      const name = document.getElementById('playerFullName').value.trim();
+      const number = parseInt(document.getElementById('playerNumber').value, 10) || 1;
+      const position = document.getElementById('playerPosition').value;
+      const birthYear = parseInt(document.getElementById('playerBirthYear').value, 10) || 2000;
+      const foot = document.getElementById('playerFoot').value;
+
+      if (!teamId || !name) return alert('Команда мен ойыншы аты-жөнін енгізіңіз');
+      const team = state.teams.find(t => t.id === teamId);
+
+      state.players.push({
+        id: 'p' + Date.now(),
+        league: team ? team.league : currentLeague,
+        teamId,
+        name,
+        number,
+        position,
+        birthYear,
+        foot,
+        matches: 0, goals: 0, assists: 0, yellow: 0, red: 0, ban: 0
+      });
+
+      document.getElementById('playerFullName').value = '';
+      document.getElementById('playerNumber').value = '';
+      saveState();
+      alert('Ойыншы профилі сәтті қосылды!');
+    }
+
+    function addMatchResult() {
+      const homeId = document.getElementById('matchHomeTeam').value;
+      const awayId = document.getElementById('matchAwayTeam').value;
+      const homeScore = parseInt(document.getElementById('matchHomeScore').value, 10);
+      const awayScore = parseInt(document.getElementById('matchAwayScore').value, 10);
+      const date = document.getElementById('matchDate').value.trim() || 'Аяқталды';
+
+      if (homeId === awayId) return alert('Екі түрлі команданы таңдаңыз');
+      if (isNaN(homeScore) || isNaN(awayScore)) return alert('Есепті дұрыс енгізіңіз');
+
+      const home = state.teams.find(t => t.id === homeId);
+      const away = state.teams.find(t => t.id === awayId);
+      if (!home || !away) return;
+
+      home.played++; away.played++;
+      home.gf += homeScore; home.ga += awayScore;
+      away.gf += awayScore; away.ga += homeScore;
+
+      if (homeScore > awayScore) { home.won++; away.lost++; }
+      else if (homeScore < awayScore) { away.won++; home.lost++; }
+      else { home.drawn++; away.drawn++; }
+
+      state.matches.push({
+        id: 'm' + Date.now(),
+        league: currentLeague,
+        homeId,
+        awayId,
+        homeScore,
+        awayScore,
+        date
+      });
+
+      document.getElementById('matchHomeScore').value = '';
+      document.getElementById('matchAwayScore').value = '';
+      saveState();
+      alert('Ойын нәтижесі кестеге енгізілді!');
+    }
+
+    function applyPlayerStat() {
+      const playerId = document.getElementById('statPlayerSelect').value;
+      const action = document.getElementById('statActionType').value;
+      const p = state.players.find(x => x.id === playerId);
+      if (!p) return;
+
+      if (action === 'goal') p.goals++;
+      else if (action === 'assist') p.assists++;
+      else if (action === 'match') p.matches++;
+      else if (action === 'yellow') {
+        p.yellow++;
+        if (p.yellow % 3 === 0) p.ban += 1;
+      } else if (action === 'red') {
+        p.red++;
+        p.ban += 1;
+      } else if (action === 'clear_ban') {
+        p.ban = 0;
+      }
+
+      saveState();
+      alert(`${p.name} статистикасы жаңартылды!`);
+    }
+
+    function resetDemoData() {
+      if (!confirm('Барлық өзгерістер өшіп, бастапқы үлгі деректер қайтарылады. Жалғастырамыз ба?')) return;
+      state = JSON.parse(JSON.stringify(INITIAL_DATA));
+      saveState();
+    }
+
+    function renderAll() {
+      renderStandings();
+      renderMatches();
+      renderPlayers();
+      renderScorers();
+      renderAdminControls();
+    }
+
+    // Init
+    setLeague('premier');
+    setTab('standings');
+    updateAuthUI();
+  </script>
+</body>
+</html>
